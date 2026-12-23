@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đọc hội thoại Nam Nữ</title>
+<meta name="description" content="Trang luyện nghe tiếng Trung: dán hoặc tải transcript, trang tự nhận lời 男/女 và đọc thành tiếng bằng giọng nam, giọng nữ, nghỉ đúng số giây ghi trong đề. Người dùng chọn câu, lặp câu, đổi tốc độ, đổi giọng, ẩn chữ để luyện nghe. Giao diện xanh cổ vịt với lời thoại hai bên. Text to speech dialogue reader, listening practice player.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b2023);--ink:light-dark(#10282b,#e9f3f2);--soft:light-dark(#557074,#9dbabb);--line:light-dark(#cfdcdc,#28484b);--deep:light-dark(#0d4a50,#07171a);--m:light-dark(#cdeaf0,#17505c);--f:light-dark(#ffd9d2,#7a2f2a);--n:light-dark(#eef1ee,#173034);--hot:#ff6b57;--sky:#6fd0e3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+button,select,textarea{font:inherit;color:inherit}button,select{min-height:44px;cursor:pointer}
+button,.pick{border:1px solid var(--line);background:none;border-radius:8px;padding:8px 14px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2{line-height:1.1;margin:0}h2{font-size:20px}
+.in{max-width:1180px;margin:auto;padding-inline:max(16px,3vw)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--deep);color:#fff;padding-block:clamp(22px,3.5vw,40px)}
+header h1{font-size:clamp(28px,4vw,38px);font-weight:700}
+#now{min-height:7.2em;display:flex;flex-direction:column;justify-content:center;margin-block:12px}
+#who{font-weight:500;color:#bfe0e2}#who.m{color:var(--sky)}#who.f{color:#ff9d8f}
+#say{font:500 clamp(22px,3.2vw,32px)/1.4 "Noto Sans SC","Be Vietnam Pro",sans-serif;margin:4px 0 0}
+#tape{display:flex;gap:1px;height:56px;align-items:center;cursor:pointer}
+#tape i{height:32%;background:#7fa3a6;border-radius:1px;opacity:.75;flex:1 1 0}
+#tape .m{height:80%;background:var(--sky)}#tape .f{height:80%;background:var(--hot)}#tape .gap{height:5%}
+#tape .on{opacity:1;height:100%;background:#fff}
+#warn{background:#ffe3dd;color:#4d130b;border-radius:8px;padding:12px 16px;margin:16px 0 0}
+</style>
+<header><div class="in"><h1>Đọc hội thoại Nam Nữ</h1>
+<div id="now"><div id="who">Sẵn sàng</div><p id="say">Bấm Phát để nghe từ đầu, hoặc chạm vào một câu bất kỳ.</p></div>
+<div id="tape" aria-hidden="true"></div>
+<div id="warn" role="status" hidden></div></div></header>
+<style>
+#bar{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+#bar .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#play{background:var(--hot);border-color:var(--hot);color:#2b0803;font-weight:700;min-width:112px}
+#secs{display:flex;gap:6px;overflow-x:auto;padding:14px 3px}#secs button{flex:none;min-width:44px;padding-inline:12px}
+#secs .on{background:var(--ink);color:var(--bg)}
+.pick{display:flex;align-items:center;gap:6px;padding:0 4px 0 12px}.pick select{border:0;background:var(--bg);max-width:100%;flex:1}
+#hide[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<div id="bar"><div class="in">
+<button id="play">Phát</button><button id="prev" aria-label="Câu thoại trước">Lùi</button><button id="next" aria-label="Câu thoại sau, bỏ qua lúc nghỉ">Tiếp</button>
+<label class="pick">Tốc độ<select id="rate"><option value=".6">0,6×</option><option value=".75">0,75×</option><option value=".9">0,9×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option></select></label>
+<button id="hide" aria-pressed="false">Ẩn chữ</button></div></div>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:start;padding-block:4px 64px}
+#nav{grid-column:1/-1}
+#list{display:grid;gap:8px}
+.l{display:flex;flex-direction:column;align-items:flex-start;max-width:86%}
+.l.f{align-items:flex-end;justify-self:end}.l.n{max-width:none}
+.l .t{border:0;text-align:start;font:400 18px/1.6 "Noto Sans SC","Be Vietnam Pro",sans-serif;background:var(--n);border-radius:14px;padding:10px 16px}
+.l.m .t{background:var(--m);border-bottom-left-radius:2px}.l.f .t{background:var(--f);border-bottom-right-radius:2px}
+.l.h .t{background:none;font-weight:700;padding:16px 0 2px}.l.p .t{background:none;color:var(--soft);font-size:15px;padding:4px 0}
+.l .t.on{box-shadow:0 0 0 3px var(--hot)}.l.h .t.on,.l.p .t.on{box-shadow:none;color:light-dark(#b52c19,#ff9d8f)}
+.r{border:0;padding:4px 6px;font-size:14px;color:var(--soft);text-decoration:underline dotted;text-underline-offset:4px}
+.mask .l.m .x,.mask .l.f .x,.mask .l.n:not(.h):not(.p) .x{filter:blur(7px);user-select:none}
+aside{display:grid;gap:14px}aside label{display:grid;gap:4px;font-weight:500}
+aside select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+aside p{margin:0;font-size:14px;color:var(--soft)}
+#ed{grid-column:1/-1;border-top:1px solid var(--line);padding-top:24px}
+#src{width:100%;height:320px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;font:16px/1.7 "Noto Sans SC","Be Vietnam Pro",sans-serif;margin-block:12px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}aside{border-top:1px solid var(--line);padding-top:24px}}
+</style>
+<main class="in">
+<div id="nav"><div id="secs" aria-label="Chọn câu hỏi"></div></div>
+<section id="list" aria-label="Lời thoại"></section>
+<aside><h2>Giọng đọc</h2>
+<div class="v"><label for="vm">Nam<select id="vm"></select></label><button data-try="m">Thử</button></div>
+<div class="v"><label for="vf">Nữ<select id="vf"></select></label><button data-try="f">Thử</button></div>
+<div class="v"><label for="vn">Người dẫn<select id="vn"></select></label><button data-try="n">Thử</button></div>
+<label for="gap">Khoảng nghỉ<select id="gap"><option value="full">Đúng như đề ghi</option><option value="half">Còn một nửa</option><option value="max5">Tối đa 5 giây</option><option value="none">Không nghỉ</option></select></label>
+<label for="loop">Mỗi câu hỏi đọc<select id="loop"><option value="1">1 lần</option><option value="2">2 lần</option><option value="3">3 lần</option></select></label>
+<p>Nhận sai giọng? Bấm vào chữ Nam, Nữ hoặc Người dẫn cạnh lời thoại để đổi.</p>
+<p>Phím tắt: phím cách để phát hoặc dừng, ← → để lùi hoặc tiếp.</p></aside>
+<section id="ed"><h2>Văn bản</h2>
+<textarea id="src" spellcheck="false" aria-label="Transcript"></textarea>
+<div class="row"><button id="open">Mở file .txt</button><input id="file" type="file" accept=".txt,.md,text/plain" hidden><button id="reset">Về bài mẫu</button><button id="undo" hidden>Hoàn tác</button><span id="stat" role="status"></span></div>
+<p>Dán bài khác vào đây, trang tách lời ngay. Mỗi lời thoại một dòng, bắt đầu bằng 男：, 女：, 问： hoặc tên người nói; dòng （停顿 15 秒） thành khoảng nghỉ.</p></section>
+</main>
+<script type="text/plain" id="sample">第一部分：听力理解
+
+一、听对话选择正确答案（听一遍）
+
+第一题。
+男：你觉得这款新上市的笔记本电脑怎么样？
+女：性能挺好的，就是价格比同类产品贵了近两千块，超出了我的预算。
+问：女的对这款电脑有什么看法？
+（停顿 15 秒）
+
+第二题。
+女：最近工作压力好大，晚上总是睡不好觉。
+男：你每天都在办公室坐着，不如每天晚上去跑半个小时步，出一身汗，对缓解压力很有帮助。
+问：男的建议女的怎么做？
+（停顿 15 秒）
+
+第三题。
+男：你怎么还没上飞机？不是三点的航班吗？
+女：别提了，机场这边大雾弥漫，能见度太低，所有航班都延误了。
+问：女的为什么还没登机？
+（停顿 15 秒）
+
+第四题。
+女：小李，你把上个季度的收支情况整理好发给我吧，下午董事会要用。
+男：好的，王总，我已经核对了两遍，马上就发到您的邮箱。
+问：他们正在谈论什么？
+（停顿 15 秒）
+
+第五题。
+男：遗憾啊，我们准备了这么久的方案，最后还是没通过。
+女：其实我早就料到了，市场部那边一直有不同的声音。
+问：女的是什么意思？
+（停顿 15 秒）
+
+第六题。
+男：现在大家都在用手机看电子书，实体书店是不是要倒闭了？
+女：那倒未必，很多书店现在结合了咖啡、文创和沙龙，正在积极转型呢。
+问：根据对话，可以知道什么？
+（停顿 15 秒）
+
+第七题。
+女：你觉得这家新开的餐厅怎么样？
+男：菜的味道不错，就是我们点完菜等了快一个小时才上齐，太慢了。
+问：男的对餐厅哪方面不满意？
+（停顿 15 秒）
+
+第八题。
+男：我下周要去参加一家外企的终面了，心里有点紧张。
+女：别紧张，提前把他们的公司背景和业务范围再熟悉一下，穿着得体，保持微笑就好。
+问：男的正在准备什么？
+（停顿 15 秒）
+
+第九题。
+女：我看中了一款名牌包，想分期付款买下来。
+男：还是量力而行吧，你这个月房租还没交呢，消费还是要理性一点。
+问：根据对话，可以知道什么？
+（停顿 15 秒）
+
+第十题。
+男：明天周末，我请你去听音乐会吧？
+女：真是谢谢你了，不过我明天要回老家看望父母，下次有机会一定去。
+问：女的对男的邀请是什么态度？
+
+（第一部分结束。信号音。停顿 30 秒）
+
+二、听短文选择正确答案（听两遍）
+
+第 1 遍：
+如今，生活节奏越来越快，竞争压力不断增大，很多人每天都处于焦虑和疲惫的状态。于是，“慢生活”理念应运而生。所谓的“慢生活”，并不是指懒惰和消极怠工，而是在忙碌的生活中学会放慢节奏，感受当下的美好，找回生活的本质。
+实践“慢生活”可以从“断舍离”开始，通过舍弃家里多余、不再需要的物品，来减轻物理空间和心理上的负担。此外，在周末的时候，不妨放下手机，远离喧嚣，泡一杯清茶，安静地读一本好书，或者去公园散散步、听听鸟叫。
+长期坚持“慢生活”，不仅能够有效改善我们的身心健康，让我们心态更加平和，还能在休息好之后提高工作日的工作效率，真正增强生活的幸福感。记住，追求效率与享受生活从来都不是矛盾的。
+
+（停顿 5 秒，下面再听一遍）
+
+第 2 遍：
+如今，生活节奏越来越快，竞争压力不断增大，很多人每天都处于焦虑和疲惫的状态。于是，“慢生活”理念应运而生。所谓的“慢生活”，并不是指懒惰和消极怠工，而是在忙碌的生活中学会放慢节奏，感受当下的美好，找回生活的本质。
+实践“慢生活”可以从“断舍离”开始，通过舍弃家里多余、不再需要的物品，来减轻物理空间和心理上的负担。此外，在周末的时候，不妨放下手机，远离喧嚣，泡一杯清茶，安静地读一本好书，或者去公园散散步、听听鸟叫。
+长期坚持“慢生活”，不仅能够有效改善我们的身心健康，让我们心态更加平和，还能在休息好之后提高工作日的工作效率，真正增强生活的幸福感。记住，追求效率与享受生活从来都不是矛盾的。
+
+（请回答第 11 到第 16 题。停顿 60 秒）
+
+听力考试现在结束。</script>
+<script>
+{
+const $=i=>document.getElementById(i),SAMPLE=$('sample').textContent.trim(),KEY='nam-nu-1',ss=window.speechSynthesis;
+const NAME={m:'Nam',f:'Nữ',n:'Người dẫn'},esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+let S={text:SAMPLE,rate:'1',gap:'full',loop:'1',voice:{},fix:{},hide:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+Object.assign(S,window.claude?.hot?.data||{});
+window.claude?.hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+/* ---------- Tách văn bản ---------- */
+const D='零一二三四五六七八九';
+const num=s=>{s=s.replace(/\s/g,'');if(/^\d+$/.test(s))return +s;const[a,b]=s.includes('十')?s.split('十'):['',s];return (s.includes('十')?(a?D.indexOf(a):1)*10:0)+(b?D.indexOf(b):0)};
+const known=l=>{const s=l.toLowerCase().replace(/[\s\d]/g,'');
+  if(/^(问|問|旁白|答|narrator|người dẫn|q|question|hỏi)$/.test(s)||s==='ngườidẫn')return'n';
+  if(/^(女|女士|女的|女生|nữ|nu|f|w|woman|female|girl)$/.test(s)||/(女士|小姐|太太|妈|姐|妹|阿姨|奶奶|姑娘)/.test(s))return'f';
+  if(/^(男|男士|男的|男生|nam|m|man|male|boy)$/.test(s)||/(先生|爸|哥|弟|叔|爷|伯)/.test(s))return'm'};
+function parse(text){
+  const lines=[],steps=[],secs=[],guess={};let turn=0,sec=-1;
+  for(let raw of text.split(/\r?\n/)){
+    raw=raw.replace(/^\s*\d+\t/,'').trim();if(!raw)continue;
+    const L={text:raw,role:'n',kind:''},q=raw.match(/^第\s*([一二三四五六七八九十\d]+)\s*题[。.：:]?$/),again=raw.match(/^第\s*([一二三四五六七八九十\d]+)\s*遍/);
+    const paren=/^[（(].*[）)]$/.test(raw),head=q||again||/^第.{1,4}部分|^[一二三四五六七八九十]+、/.test(raw);
+    if(head||/结束/.test(raw)){sec=secs.length;secs.push({q:!!q,name:q?num(q[1]):again?'Lần '+num(again[1]):'',at:steps.length})}
+    const i=lines.push(L)-1,add=(t,text,s)=>steps.push({l:i,t,text,s,sec});
+    if(head)L.kind='h';
+    if(paren){L.kind='p';
+      for(const b of raw.slice(1,-1).split(/[，,。；;]/)){const p=b.match(/(?:停顿|停頓|nghỉ|pause)\D*(\d+)/i);
+        if(p)add('gap','',+p[1]);else if(/信号音/.test(b))add('beep');else if(b.trim())add('say',b.trim())}
+      continue}
+    const m=!head&&raw.match(/^([^\s：:，。！？,.!?][^：:，。！？,.!?]{0,11})[：:]\s*(.+)$/);
+    if(m){L.label=m[1].trim();L.text=m[2];const k=known(L.label);
+      L.key=k?raw:'@'+L.label;L.role=S.fix[L.key]||k||(guess[L.label]??=turn++%2?'f':'m')}
+    else{L.key=raw;L.role=S.fix[raw]||'n'}
+    const say=(/^(问|問)$/.test(L.label||'')?L.label+'，':'')+L.text;
+    /* câu dài phải chia nhỏ: Chrome tự ngắt tiếng sau khoảng 15 giây */
+    let buf='';for(const p of say.match(/[^。！？!?；;，,]+[。！？!?；;，,”"]*|[^]/g)||[]){
+      if(buf.length>18&&/[。！？!?]/.test(buf.slice(-2))||buf&&(buf+p).length>48&&/[\u4e00-\u9fff]/.test(say)||(buf+p).length>160&&buf){add('say',buf);buf=''}buf+=p}
+    if(buf.trim())add('say',buf)}
+  return{lines,steps,secs}}
+let doc,cur=0;
+const langOf=t=>/[\u4e00-\u9fff]/.test(t)?'zh':/[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệịọỏốồổỗộớờởỡợụủứừửữự]/i.test(t)?'vi':'en';
+
+/* ---------- Chọn giọng ---------- */
+const FEM=/female|xiao|hsiao|hiu(gaai|maan)|huihui|yaoyao|ting-?ting|yating|hanhan|tracy|mei-?jia|sin-?ji|yu-?shu|lili|google (普通话|國語|粤語|粵語|us)|flo\b|sandy|shelley|grandma|hoaimy|linh|zira|aria|jenny|samantha|x-(ccc|ssa)/i,
+MALE=/\bmale|yun(?!shu)[a-z]+|kangkang|danny|zhiwei|wanlung|li-?mu|eddy|reed|rocko|grandpa|namminh|microsoft an\b|david|mark|guy|daniel|alex\b|x-(ccd|cce)/i;
+const sex=v=>FEM.test(v.name)?'f':MALE.test(v.name)?'m':'';
+let voices=[],lang='zh';
+const score=v=>(/natural|online|premium|enhanced|siri/i.test(v.name)?4:0)+(/^zh[-_](cn|hans)|^cmn/i.test(v.lang)?6:/hk|yue/i.test(v.lang)?-6:0)-(/eddy|reed|rocko|grand|flo\b|sandy|shelley/i.test(v.name)?2:0)-(/liaoning|shaanxi/i.test(v.lang+v.name)?5:0);
+function auto(r){
+  const by=g=>voices.filter(v=>sex(v)===g);
+  if(r==='m')return by('m')[0]||voices.find(v=>!sex(v))||voices[0];
+  if(r==='f')return by('f')[0]||voices.find(v=>!sex(v)&&v!==auto('m'))||voices[0];
+  return by('f')[1]||by('m')[1]||auto('f')}
+const pick=r=>voices.find(v=>v.voiceURI===S.voice[lang+r])||auto(r);
+function pitch(r){const v=pick(r);if(!v)return r==='m'?.6:1;const g=sex(v);
+  if(r==='m')return g==='m'?1:.6;if(r==='f')return g==='m'?1.5:v===pick('m')?1.2:1;return v===pick('f')?.88:1}
+function loadVoices(){
+  lang=langOf(S.text);
+  voices=(ss?.getVoices()||[]).filter(v=>v.lang.toLowerCase().startsWith(lang)||lang==='zh'&&/^(cmn|yue)/i.test(v.lang)).sort((a,b)=>score(b)-score(a));
+  for(const r of'mfn'){const a=auto(r);$('v'+r).innerHTML=`<option value="">Tự chọn${a?': '+esc(short(a)):''}</option>`+voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(short(v))}${sex(v)?' ('+NAME[sex(v)].toLowerCase()+')':''}</option>`).join('');
+    $('v'+r).value=voices.some(v=>v.voiceURI===S.voice[lang+r])?S.voice[lang+r]:''}
+  const L={zh:'tiếng Trung',vi:'tiếng Việt',en:'tiếng Anh'}[lang];
+  warn(!ss?'Trình duyệt này không hỗ trợ đọc văn bản. Hãy mở trang bằng Microsoft Edge hoặc Chrome.':
+   !voices.length?`Chưa tìm thấy giọng ${L} trên máy này. Mở trang bằng Microsoft Edge trên máy tính để có sẵn cả giọng nam và nữ, hoặc cài thêm giọng ${L} trong cài đặt của máy.`:
+   sex(pick('m')||{name:''})!=='m'?`Chưa nhận ra giọng nam ${L} nào ở đây, nên lời Nam đang được đọc bằng giọng hạ trầm. Để có giọng nam thật, mở trang bằng Microsoft Edge trên máy tính.`:'')}
+const short=v=>v.name.replace(/^Microsoft |Online \(Natural\) ?| - .*$/g,'').trim()+(/hk|yue/i.test(v.lang)?' (Quảng Đông)':/tw/i.test(v.lang)?' (Đài Loan)':'');
+function warn(t){$('warn').textContent=t;$('warn').hidden=!t}
+
+/* ---------- Phát ---------- */
+let on=false,tok=0,timer,left=0,done=1,utt,ac;
+const secsOf=s=>({full:s,half:s/2,max5:Math.min(s,5),none:0})[S.gap];
+function stop(){on=false;tok++;clearTimeout(timer);ss?.cancel();$('play').textContent='Phát'}
+function speak(text,r,ok,my){
+  utt=new SpeechSynthesisUtterance(text.replace(/([\u4e00-\u9fff])\s+(?=\d)|(\d)\s+(?=[\u4e00-\u9fff])/g,'$1$2'));
+  const v=pick(r);if(v)utt.voice=v;utt.lang=v?.lang||{zh:'zh-CN',vi:'vi-VN',en:'en-US'}[lang];
+  utt.rate=+S.rate;utt.pitch=pitch(r);let began=false;
+  utt.onstart=()=>{began=true};
+  utt.onend=()=>{if(my===tok)ok()};
+  utt.onerror=e=>{if(my!==tok)return;stop();warn('Không đọc được bằng giọng này ('+e.error+'). Chọn giọng khác trong mục Giọng đọc rồi bấm Phát lại.')};
+  ss.speak(utt);
+  setTimeout(()=>{if(my===tok&&!began&&!ss.speaking){stop();warn('Trình duyệt không phát ra tiếng. Thử chọn giọng khác, hoặc mở trang bằng Microsoft Edge hay Chrome.')}},6000)}
+function go(i,keep){
+  if(!ss)return;
+  tok++;clearTimeout(timer);ss.cancel();
+  if(i>=doc.steps.length){stop();cur=0;done=1;show();$('who').textContent='Hết bài';$('who').className='';$('say').textContent='Bấm Phát để nghe lại từ đầu.';return}
+  cur=Math.max(0,i);on=true;$('play').textContent='Tạm dừng';
+  const s=doc.steps[cur],my=tok,next=()=>{
+    const a=doc.secs[s.sec],b=doc.steps[cur+1];
+    if(a?.q&&b?.sec!==s.sec&&done<+S.loop){done++;go(a.at)}
+    else{if(b?.sec!==s.sec)done=1;const k=cur+1;timer=setTimeout(()=>my===tok&&go(k),b&&b.l!==s.l?350:0)}};
+  show();
+  if(s.t==='gap'){
+    let end=Date.now()+(keep&&left>0?left:secsOf(s.s)*1000);
+    const tick=()=>{if(my!==tok)return;left=end-Date.now();if(left<=0){left=0;return next()}$('say').textContent='Nghỉ '+Math.ceil(left/1000)+' giây';timer=setTimeout(tick,200)};tick()}
+  else if(s.t==='beep'){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.6)}catch{}timer=setTimeout(()=>my===tok&&next(),900)}
+  else timer=setTimeout(()=>my===tok&&speak(s.text,doc.lines[s.l].role,next,my),60)}
+function show(){
+  const s=doc.steps[cur];if(!s)return;const L=doc.lines[s.l];
+  if(on){$('who').className=s.t==='say'?L.role:'';$('who').textContent=s.t==='gap'?'Khoảng nghỉ':s.t==='beep'?'Tín hiệu':NAME[L.role]+' đang nói'+(done>1?', lần '+done:'');
+    $('say').textContent=s.t==='say'?(S.hide&&!L.kind?'……':s.text):s.t==='beep'?'Bíp':''}
+  document.querySelectorAll('#tape .on,#list .on,#secs .on').forEach(e=>e.classList.remove('on'));
+  $('tape').children[cur]?.classList.add('on');
+  const e=$('list').querySelector(`[data-l="${s.l}"]`);e?.classList.add('on');
+  $('secs').querySelector(`[data-s="${s.sec}"]`)?.classList.add('on');
+  if(on&&e){const b=e.getBoundingClientRect(),top=$('bar').offsetHeight+10;if(scrollY>$('nav').offsetTop-200&&(b.top<top||b.bottom>innerHeight-20))scrollTo({top:scrollY+b.top-innerHeight*.35})}}
+const lineStart=l=>doc.steps.findIndex(s=>s.l===l);
+function jump(d){let l=doc.steps[cur]?.l;if(l==null)return;done=1;
+  if(d>0){const i=doc.steps.findIndex(s=>s.l>l);go(i<0?doc.steps.length:i)}else go(Math.max(0,lineStart(doc.steps[Math.max(0,lineStart(l)-1)].l)))}
+const toggle=()=>{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.();if(on)stop();else go(cur,true)};
+
+/* ---------- Vẽ ---------- */
+function render(){
+  doc=parse(S.text);if(cur>=doc.steps.length)cur=0;
+  $('list').innerHTML=doc.lines.map((L,i)=>`<div class="l ${L.role} ${L.kind}">${L.kind?'':`<button class="r" data-r="${i}" title="Đổi giọng">${NAME[L.role]}${L.key[0]==='@'?', '+esc(L.label):''}</button>`}<button class="t" data-l="${i}" lang="${lang}"><span class="x">${esc(L.text)}</span></button></div>`).join('')||'<p>Chưa có lời thoại. Dán văn bản vào ô bên dưới.</p>';
+  $('tape').innerHTML=doc.steps.map(s=>`<i class="${s.t==='say'?doc.lines[s.l].role:'gap'}" style="flex-grow:${s.t==='say'?s.text.length:Math.min(s.s||2,20)}"></i>`).join('');
+  $('secs').innerHTML=doc.secs.map((s,i)=>s.name?`<button data-s="${i}">${s.q?'Câu ':''}${s.name}</button>`:'').join('');
+  const c=r=>doc.lines.filter(L=>L.role===r&&!L.kind).length;$('stat').textContent=`${c('m')} lời Nam, ${c('f')} lời Nữ, ${c('n')} lời dẫn`;show()}
+function setText(t,typed){stop();S.text=t;cur=0;done=1;left=0;if(!typed)$('src').value=t;render();loadVoices();save()}
+
+$('src').value=S.text;for(const k of['rate','gap','loop']){$(k).value=S[k];$(k).onchange=e=>{S[k]=e.target.value;save();if(on&&k!=='loop')go(cur)}}
+const mask=()=>{$('list').classList.toggle('mask',S.hide);$('hide').setAttribute('aria-pressed',S.hide);show()};
+$('hide').onclick=()=>{S.hide=!S.hide;save();mask()};
+for(const r of'mfn')$('v'+r).onchange=e=>{const u=e.target.value;S.voice[lang+r]=u;save();loadVoices();if(on)go(cur)};
+document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{if(!ss)return;stop();const my=tok;setTimeout(()=>speak({zh:'你好，很高兴认识你。',vi:'Xin chào, rất vui được gặp bạn.',en:'Hello, nice to meet you.'}[lang],b.dataset.try,()=>{},my),60)});
+$('play').onclick=toggle;$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);
+$('list').onclick=e=>{const r=e.target.closest('[data-r]'),t=e.target.closest('[data-l]');
+  if(r){const L=doc.lines[r.dataset.r];S.fix[L.key]={m:'f',f:'n',n:'m'}[L.role];save();render();$('list').querySelector(`[data-r="${r.dataset.r}"]`).focus({preventScroll:true})}
+  else if(t){done=1;left=0;go(lineStart(+t.dataset.l))}};
+$('secs').onclick=e=>{const b=e.target.closest('[data-s]');if(b){done=1;go(doc.secs[b.dataset.s].at)}};
+$('tape').onclick=e=>{const i=[...$('tape').children].indexOf(e.target);if(i>=0){done=1;go(i)}};
+let old;const replace=t=>{old=S.text;setText(t);$('undo').hidden=false};
+$('src').oninput=e=>setText(e.target.value,true);
+$('reset').onclick=()=>replace(SAMPLE);$('undo').onclick=()=>{setText(old);$('undo').hidden=true};
+async function load(f){if(!f)return;const b=await f.arrayBuffer(),u=new Uint8Array(b);let t;
+  if(u[0]===255&&u[1]===254)t=new TextDecoder('utf-16le').decode(b);else try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('gb18030').decode(b)}replace(t)}
+$('open').onclick=()=>$('file').click();$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{if(e.dataTransfer.files[0]){e.preventDefault();load(e.dataTransfer.files[0])}});
+addEventListener('keydown',e=>{if(e.target.closest('textarea,select,input')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();jump(1)}else if(e.key==='ArrowLeft'){e.preventDefault();jump(-1)}});
+addEventListener('pagehide',()=>ss?.cancel());
+render();loadVoices();mask();ss?.addEventListener?.('voiceschanged',loadVoices);
+}
+</script></body></html>
